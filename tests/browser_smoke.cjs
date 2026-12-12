@@ -9,7 +9,7 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8765/';
   const browser=await chromium.launch({headless:true});
   try{
     for(const width of [360,390,1280]){
-      const page=await browser.newPage({viewport:{width,height:850},acceptDownloads:true});
+      const page=await browser.newPage({locale:'zh-CN',viewport:{width,height:850},acceptDownloads:true});
       for(const [path,card] of [['jobs.html','.job-card'],['regions.html','.region-card']]){
         await page.goto(base+path,{waitUntil:'load'});
         const all=await page.locator(card).count();
