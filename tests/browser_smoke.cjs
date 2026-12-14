@@ -8,8 +8,34 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8765/';
 (async()=>{
   const browser=await chromium.launch({headless:true});
   try{
+    fs.mkdirSync('qa/browser',{recursive:true});
     for(const width of [360,390,1280]){
       const page=await browser.newPage({locale:'zh-CN',viewport:{width,height:850},acceptDownloads:true});
+      const errors=[];
+      page.on('pageerror',error=>errors.push(error.message));
+      const home=await page.goto(base,{waitUntil:'load'});
+      assert.equal(home.status(),200,'homepage HTTP status');
+      for(const href of ['https://metaver.vip/','https://www.a6no1.cn/','https://metaver.vip/services']){
+        assert.ok(await page.locator('footer a[href="'+href+'"]:visible').count()>0,'visible brand link '+href);
+      }
+      const copy=page.locator('[data-copy="AIPMAndy"]:visible').first();
+      assert.equal(await copy.isVisible(),true,'visible copy control');
+      await page.evaluate(()=>{
+        Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__smokeCopied=text;}}});
+      });
+      await copy.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(()=>window.__smokeCopied==='AIPMAndy');
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-copy="AIPMAndy"]')).some(el=>el.textContent==='已复制'));
+      assert.equal(await copy.innerText(),'已复制');
+      await page.evaluate(()=>{
+        Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('denied');}}});
+      });
+      await copy.click();
+      await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-copy="AIPMAndy"]')).some(el=>el.textContent==='请长按复制 AIPMAndy'));
+      assert.equal(await copy.innerText(),'请长按复制 AIPMAndy');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'homepage no horizontal overflow');
+      await page.screenshot({path:'qa/browser/home-'+width+'.png',fullPage:true});
       for(const [path,card] of [['jobs.html','.job-card'],['regions.html','.region-card']]){
         await page.goto(base+path,{waitUntil:'load'});
         const all=await page.locator(card).count();
@@ -82,6 +108,8 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8765/';
       await wizard.locator('button[type=submit]').click();
       assert.match(await result.innerText(),/之前的判断已失效/,'invalid form cannot recreate recommendation');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'self check no horizontal overflow');
+      assert.deepEqual(errors,[],'no runtime page errors');
+      await page.screenshot({path:'qa/browser/self-check-'+width+'.png',fullPage:true});
       await page.close();
     }
     console.log('PASS: source-dated JD deadline cautions, UTF-8 filtered TXT export, both filters, 360/390/1280px');
