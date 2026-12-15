@@ -140,15 +140,19 @@
     }
     translate();
   });
-  let timeout;
+  let timeout, copyRequest=0;
   async function copy(value,message){
+    const request=++copyRequest;
+    const line=$('#notice-line');
+    clearTimeout(timeout);
+    line.textContent='';
     try {
       await navigator.clipboard.writeText(value);
-      const line=$('#notice-line');
+      if(request!==copyRequest)return;
       line.textContent=message;
-      clearTimeout(timeout);
       timeout=setTimeout(()=>{line.textContent='';},2700);
     } catch {
+      if(request!==copyRequest)return;
       const modal=$('#manual'), input=modal.querySelector('input');
       modal.querySelector('span').textContent=t('请长按或选中后手动复制','Select the text and copy it manually');
       input.value=value;

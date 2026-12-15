@@ -18,7 +18,14 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8765/';
       for(const href of ['https://metaver.vip/','https://www.a6no1.cn/','https://metaver.vip/services']){
         assert.ok(await page.locator('footer a[href="'+href+'"]:visible').count()>0,'visible brand link '+href);
       }
+      // The generated homepage uses field.js, not the reading-page app.js.
+      assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'homepage no horizontal overflow');
+      await page.screenshot({path:'qa/browser/home-'+width+'.png',fullPage:true});
       const copy=page.locator('[data-copy="AIPMAndy"]:visible').first();
+      const notice=page.locator('#notice-line');
+      const modal=page.locator('#manual');
+      const manual=modal.locator('input');
       assert.equal(await copy.isVisible(),true,'visible copy control');
       await page.evaluate(()=>{
         Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__smokeCopied=text;}}});
@@ -26,16 +33,30 @@ const base = process.env.BASE_URL || 'http://127.0.0.1:8765/';
       await copy.focus();
       await page.keyboard.press('Enter');
       await page.waitForFunction(()=>window.__smokeCopied==='AIPMAndy');
-      await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-copy="AIPMAndy"]')).some(el=>el.textContent==='已复制'));
-      assert.equal(await copy.innerText(),'已复制');
+      await page.waitForFunction(()=>document.querySelector('#notice-line').textContent==='已复制微信号 AIPMAndy');
+      assert.equal(await modal.isVisible(),false,'successful copy never opens manual fallback');
       await page.evaluate(()=>{
         Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('denied');}}});
       });
       await copy.click();
-      await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-copy="AIPMAndy"]')).some(el=>el.textContent==='请长按复制 AIPMAndy'));
-      assert.equal(await copy.innerText(),'请长按复制 AIPMAndy');
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'homepage no horizontal overflow');
-      await page.screenshot({path:'qa/browser/home-'+width+'.png',fullPage:true});
+      await modal.waitFor({state:'visible'});
+      assert.equal(await notice.innerText(),'','failed retry must clear any stale success');
+      assert.equal(await manual.inputValue(),'AIPMAndy');
+      assert.equal(await manual.evaluate(el=>document.activeElement===el && el.selectionStart===0 && el.selectionEnd===el.value.length),true,'manual ID is focused and selected');
+      assert.match(await modal.innerText(),/手动复制/);
+      await page.screenshot({path:'qa/browser/manual-copy-'+width+'.png'});
+      await page.keyboard.press('Escape');
+      await modal.waitFor({state:'hidden'});
+      await page.locator('[data-locale]').click();
+      assert.equal(await page.locator('html').getAttribute('lang'),'en');
+      await copy.click();
+      await modal.waitFor({state:'visible'});
+      assert.equal(await manual.inputValue(),'AIPMAndy');
+      assert.match(await modal.innerText(),/Select the text and copy it manually/);
+      await page.keyboard.press('Escape');
+      await modal.waitFor({state:'hidden'});
+      await page.locator('[data-locale]').click();
+      assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN');
       for(const [path,card] of [['jobs.html','.job-card'],['regions.html','.region-card']]){
         await page.goto(base+path,{waitUntil:'load'});
         const all=await page.locator(card).count();
