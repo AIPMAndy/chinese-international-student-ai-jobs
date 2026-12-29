@@ -130,3 +130,7 @@ JD 是带日期的研究样本，不是实时招聘推荐。官方页面可读�
 - 微信号：**AIPMAndy**（备注“留学生 AI 岗位”）
 
 免费内容完整开放，具体服务与费用另行沟通，不承诺拿到 Offer。
+
+---
+
+微信：`AIPMAndy` · 公司官网：[www.a6no1.cn](https://www.a6no1.cn/) · 个人官网：[metaver.vip](https://metaver.vip/)
