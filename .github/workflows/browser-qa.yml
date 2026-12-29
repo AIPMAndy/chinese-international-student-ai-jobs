@@ -31,3 +31,9 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" || true' EXIT
           node tests/browser_smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-jobs-candidate-browser-${{ github.run_attempt }}
+          path: qa/browser/
+          if-no-files-found: error
