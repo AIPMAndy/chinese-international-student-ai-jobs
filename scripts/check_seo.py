@@ -124,12 +124,12 @@ def main():
         for url in links:
             if not url.startswith(BASE):
                 continue
-            rel = url[len(BASE):] or 'index.html'
+            rel = url[len(BASE):].split('#')[0].split('?')[0] or 'index.html'
             target = (SITE/rel).resolve()
             if not target.is_relative_to(SITE.resolve()) or not target.is_file():
                 errors.append('llms.txt invalid local target '+rel)
-            if rel.endswith('.html') and url not in expected:
-                errors.append('llms.txt HTML target absent from sitemap '+url)
+            if rel.endswith('.html') and (BASE if rel == 'index.html' else BASE+rel) not in expected:
+                errors.append('llms.txt HTML target absent from sitemap '+(BASE if rel == 'index.html' else BASE+rel))
     except (OSError, UnicodeError) as exc:
         errors.append(f'llms.txt unavailable or invalid: {exc}')
     homepage = (SITE/'index.html').read_text('utf-8')
