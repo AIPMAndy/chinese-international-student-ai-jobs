@@ -14,19 +14,19 @@
     },
     {
       "name": "chinese-international-student-ai-jobs-source.zip",
-      "members": 158
+      "members": 164
     },
     {
       "name": "chinese-international-student-ai-jobs-website.zip",
-      "members": 151
+      "members": 154
     }
   ],
   "failures": [],
   "status": "passed",
   "external_links": "Primary source access statuses recorded in research; not a blanket assertion that every external URL is currently reachable.",
   "archive_input_checks": {
-    "source_input_files": 80,
-    "website_files": 150,
+    "source_input_files": 82,
+    "website_files": 153,
     "website_checksums": 3
   }
 }

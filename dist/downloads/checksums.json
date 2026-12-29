@@ -9,17 +9,17 @@
     {
       "file": "templates.zip",
       "bytes": 32884,
-      "sha256": "7a571fd58cf88f8eb95c971940a576784a709ff5e27d9ad2793c3e4796238652"
+      "sha256": "0703431f4933e672d75c095d6a97721906a62aab904bc4090720f11c5f1955e9"
     },
     {
       "file": "chinese-international-student-ai-jobs-source.zip",
-      "bytes": 2120271,
-      "sha256": "b96bc222543f1b67ba73521949a56642a1a9ca9ed44f38de457bf8f9a31369b5"
+      "bytes": 2289616,
+      "sha256": "c62e176b86240d9bb855284f267767b83b1f5abe5a8fcc81a9cb08d35d03b1c5"
     },
     {
       "file": "chinese-international-student-ai-jobs-website.zip",
-      "bytes": 4148831,
-      "sha256": "78437e05bcb9c94e3268f1823400c4d770194d1953c8e0da6a2fdf69baf17330"
+      "bytes": 4454211,
+      "sha256": "86811f2b5db7ff31b79208fd68b9cd3eaaae9cf63811bf5a69664fbffced1b13"
     }
   ]
 }

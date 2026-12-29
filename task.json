@@ -1,0 +1,52 @@
+{
+  "id": "retrieval-evaluation",
+  "language": "zh-CN",
+  "mode": "read-only",
+  "reviewed": "2026-12-29",
+  "audience": "应用工程 · 项目面试",
+  "question": "检索命中率能写成回答正确率吗？",
+  "answer": "两项要分开写。离线样例中，8 道可回答题有 7 道在前三条命中文档，Recall@3 为 87.5%。全部 16 题有 12 道完成任务，任务正确率为 75%，其中也考查该拒答时能否拒答。",
+  "scope": "2026-11-13 版 BM25 离线练习，未调用大语言模型。复现结果不能当成个人原创业绩或线上性能。",
+  "procedure": "分别用命中文档的题数除以可回答题数、正确任务数除以全部测试题数。两项以百分数表示，并列出未完成的任务数。",
+  "input": {
+    "answerable": 8,
+    "top3_hits": 7,
+    "test_items": 16,
+    "correct": 12
+  },
+  "expected_output": {
+    "recall_at_3_pct": 87.5,
+    "task_accuracy_pct": 75,
+    "failed": 4
+  },
+  "invalid_example": {
+    "input": {
+      "answerable": 0,
+      "top3_hits": 0,
+      "test_items": 16,
+      "correct": 12
+    },
+    "error": "invalid_counts",
+    "recovery": "分母为零、计数缺失或命中数超出样本时，先核对测试集，不能把缺测写成 0%。"
+  },
+  "next_step": "从 4 道失败题里选 1 道，写明检索、抽取或拒答哪个环节出错，再列出自己的改动。",
+  "sources": [
+    {
+      "title": "固定测试集与指标定义",
+      "href": "read/examples-03_grounded_retrieval-README.html"
+    },
+    {
+      "title": "检索项目入口",
+      "href": "projects.html#retrieval"
+    },
+    {
+      "title": "失败分析模板",
+      "href": "read/templates-06-failure-analysis.html"
+    }
+  ],
+  "page": "for-agents.html#answer",
+  "source_format": "for-agents.md",
+  "guide": "index.html",
+  "canonical": "https://aipmandy.github.io/chinese-international-student-ai-jobs/for-agents.html",
+  "notes": "相对链接从本文件所在目录解析。只读取和计算，缺失或冲突时停止推断。示例文件不接受提交。"
+}

@@ -9,6 +9,22 @@
 - 语言：中文（zh-CN）
 - 最近更新：2026-11-25
 
+## 只读示例 · 应用工程 · 项目面试
+
+- [问题与答案](https://aipmandy.github.io/chinese-international-student-ai-jobs/for-agents.html#answer) 检索命中率能写成回答正确率吗？
+- [演算说明与来源](https://aipmandy.github.io/chinese-international-student-ai-jobs/for-agents.md)
+- [输入、预期输出与错误样例](https://aipmandy.github.io/chinese-international-student-ai-jobs/task.json)
+
+两项要分开写。离线样例中，8 道可回答题有 7 道在前三条命中文档，Recall@3 为 87.5%。全部 16 题有 12 道完成任务，任务正确率为 75%，其中也考查该拒答时能否拒答。
+
+2026-11-13 版 BM25 离线练习，未调用大语言模型。复现结果不能当成个人原创业绩或线上性能。 示例复核日期为 2026-12-29。按静态文件阅读，无需登录或提交数据。原文缺失时请说明缺口，不要补造结论。
+
+## 复核路径
+
+- [固定测试集与指标定义](https://aipmandy.github.io/chinese-international-student-ai-jobs/read/examples-03_grounded_retrieval-README.html)
+- [检索项目入口](https://aipmandy.github.io/chinese-international-student-ai-jobs/projects.html#retrieval)
+- [失败分析模板](https://aipmandy.github.io/chinese-international-student-ai-jobs/read/templates-06-failure-analysis.html)
+
 ## 这是什么
 
 岗位判断 → 技术能力差距 → 可验证项目 → 技术面试 → 定向申请与复盘。

@@ -161,6 +161,7 @@
     const url=new URL('chinese-international-student-ai-jobs/', 'https://aipmandy.github.io/');
     for(const [k,v] of Object.entries(shareState)) if(v) url.searchParams.set(k,v);
     url.searchParams.set('lang',t('zh','en'));
+    url.searchParams.set('via','example');
     copy(url.href,t('已复制当前选择的链接','Link to this selection copied'));
   });
   translate();
@@ -175,4 +176,231 @@
   }
   for(const b of switches) b.addEventListener('click',()=>switchTo(b.dataset.pick));
   switchTo(params.get("track"));
+
+  // The exercise uses only the built-in demo settings. Drafts stay in the dialog.
+  if (!$('#rehearsal')) return;
+  const [englishTitle, englishDesc, topic, siteName] = ["Explain an AI project", "Choose an AI project, explain its evaluation and limits, then save a debrief and compare job requirements. Original chapters are in Chinese.", ["把 AI 评测写成项目经历", "How to describe an AI evaluation in a portfolio"], "chinese-international-student-ai-jobs"];
+  const entry=$('#rehearsal');
+  const choices=all('[data-answer]');
+  const sheet=$('#coaching');
+  const draft=$('#brief-question');
+  const preview=$('#brief-preview');
+  const goal=$('#brief-goal');
+  const initialMeta=all('meta[name=description],meta[property="og:description"],meta[name="twitter:description"],meta[property="og:title"],meta[name="twitter:title"],meta[property="og:locale"]').map(el=>[el,el.content]);
+  const channel=['exercise','example'].includes(params.get('via'))?'shared':params.has('utm_source')?'campaign':document.referrer?'referral':'direct';
+  // Non-identifying, per-tab counts only. No network calls, raw query strings, answers or text.
+  const brokenLink=channel==='shared' && Object.entries(shareState).some(([k,v])=>
+    (params.get(k)||'')!==String(v??'') || params.getAll(k).length>1);
+  const counted=new Set();
+  function observe(kind,once=false){
+    if(once && counted.has(kind))return;
+    counted.add(kind);
+    const detail={event:kind,site:siteName,source:channel,language:en?'en':'zh'};
+    try {
+      const key=siteName+':practice:'+channel+':'+kind;
+      sessionStorage.setItem(key,String(1+Number(sessionStorage.getItem(key)||0)));
+    }catch{}
+    document.dispatchEvent(new CustomEvent('freekit:activity',{detail}));
+  }
+  const anchor=$('.practice-jump');
+  const caseInput=$('#case-context');
+  const cue=$('#case-cue');
+  const promptZh='选一项查看理由，免费保存复盘。';
+  let exercise, selected=-1;
+  function getExercise(){
+    
+    const test={
+      ml:[t('分类器 · 10 / 12','Classifier · 10 of 12'),
+        t('面试官问，83.3% 能说明什么？','What does 83.3% tell an interviewer?'),
+        t('这 12 条样例里有 2 条错分','Two of these 12 tickets were misclassified'),t('线上每 100 条约有 83 条正确','About 83 of every 100 live tickets will be right'),0,
+        t('12 条是教学样本。把两条错分按类别和代价拆开，再用新数据复测，才能讨论实际效果。','These are 12 teaching examples. Break down both errors by category and cost, then test a fresh sample before predicting production performance.'),
+        t('列出两条错分各自的真实类别、预测类别和后果。','List the true class, predicted class and consequence of each error.')],
+      service:[t('模型服务 · 14 / 14','Model service · 14 of 14'),
+        t('接口检查全过，能说模型答得准吗？','All API checks passed. Does that prove accuracy?'),
+        t('可以，说明所有答案正确','Yes, all answers are correct'),t('只能说明这些接口检查通过','Only the tested API behaviors passed'),1,
+        t('接口能按约定返回结果，预测仍可能错。把请求是否成功和预测是否正确分开计数。','An API can return the expected format while making a wrong prediction. Report request success separately from prediction accuracy.'),
+        t('用同一条请求记录返回状态、预期标签和实际标签。','Record status, expected class and predicted class for the same request.')],
+      retrieval:[t('检索问答 · 12 / 16','Retrieval · 12 of 16'),
+        t('四道题没答对，先查哪一项？','Four answers failed. Where would you start?'),
+        t('把四次失败都算作模型生成错误','Label all four as generation errors'),t('检查证据有没有被检索到','Check whether the right evidence was retrieved'),1,
+        t('检索遗漏和拿到资料后仍答错，需要不同的修复。另列证据不足时应该拒答的样例。','Missing evidence and a wrong answer with good evidence need different fixes. Flag the cases where the system should have abstained.'),
+        t('为四个失败样例标出应引用的段落和实际检索结果。','For each failed case, record the expected passage and the actual retrieval result.')]
+    };
+    return test[shareState.track]||test.ml;
+
+  }
+  function meta(){
+    for(const [el,original] of initialMeta){
+      const name=el.name||el.getAttribute('property')||'';
+      el.content=!en?original:name.includes('description')?englishDesc:name.includes('locale')?'en_US':englishTitle+' · Andy';
+    }
+    $('#case-received').hidden=channel!=='shared'||brokenLink;
+    $('#case-invalid').hidden=!brokenLink;
+  }
+  function renderFeedback(){
+    const right=selected===exercise[4];
+    const good=exercise[2+exercise[4]];
+    $('#case-mark').textContent=right?t('判断正确','Correct'):t('再看一眼依据','Check the evidence');
+    $('#case-why').textContent=(right?'':good+'。 ').replace('。 ',en?'. ':'。 ')+exercise[5];
+    $('#case-next').textContent=exercise[6];
+    $('#case-outcome').hidden=false;
+    $('#case-outcome').dataset.state=right?'pass':'revise';
+    cue.hidden=true;
+    choices.forEach((b,j)=>b.setAttribute('aria-pressed',String(selected===j)));
+  }
+  function renderTask(translateOnly=false){
+    const next=getExercise();
+    if(!translateOnly && exercise && JSON.stringify(next)===JSON.stringify(exercise))return;
+    exercise=next;
+    if(!translateOnly||!exercise)selected=-1;
+    $('#case-outcome').hidden=true;
+    $('#case-choices').hidden=!exercise;
+    $('#case-status').textContent='';
+    cue.hidden=false;
+    cue.textContent=exercise?t(promptZh,'Pick an answer for an explanation and a free debrief.'):t('请先输入 0 至 999999 的金额，最多两位小数。','Enter a subtotal from 0 to 999999 with up to two decimals first.');
+    caseInput.textContent=exercise?exercise[0]:t('金额待修正','Check the subtotal');
+    $('#case-question').textContent=exercise?exercise[1]:t('输入有效金额后继续','Correct the amount to continue');
+    if(!exercise)return;
+    choices.forEach((b,j)=>{
+      b.setAttribute('aria-pressed',String(selected===j));
+      b.querySelector('span').textContent=exercise[2+j];
+    });
+    if(selected>=0)renderFeedback();
+  }
+  function actionURL(){
+    // Never pass along an incoming query, employer name, answer or coaching note.
+    if(location.protocol==='file:')return '';
+    const url=new URL('./',location.href);
+    for(const [key,val] of Object.entries(shareState))if(val)url.searchParams.set(key,val);
+    url.searchParams.set('lang',en?'en':'zh');
+    url.searchParams.set('via','exercise');
+    url.hash='rehearsal';
+    return url.href;
+  }
+  choices.forEach((button,j)=>button.addEventListener('click',()=>{
+    if(!exercise)return;
+    selected=j;
+    renderFeedback();
+    observe('exercise_completed',true);
+    if(channel==='shared' && !brokenLink)observe('shared_activation',true);
+    $('#review-detail').focus({preventScroll:true});
+    if($('#review-detail').getBoundingClientRect().bottom>innerHeight-16)$('#review-detail').scrollIntoView({block:'center'});
+  }));
+  $('#save-review').addEventListener('click',()=>{
+    if(!exercise||selected<0)return;
+    const note=[
+      t('求职练习复盘 · Andy','Career practice notes · Andy'),exercise[0],exercise[1],
+      t('我的选择','My choice')+' — '+exercise[selected+2],
+      t('参考判断','Suggested answer')+' — '+exercise[exercise[4]+2],
+      exercise[5],t('下一步','Next step')+' — '+exercise[6],
+      t('教学练习，请用自己的真实材料替换示例。','Practice example. Use your own evidence in applications.'),
+      actionURL()
+    ].join('\n\n');
+    const blob=URL.createObjectURL(new Blob(['\ufeff',note],{type:'text/plain;charset=utf-8'}));
+    const a=document.createElement('a');
+    a.href=blob;a.download=siteName+'-practice.txt';
+    entry.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(blob),3000);
+    $('#case-status').textContent=t('已请求下载。请查看浏览器的下载记录。','Download requested. Check your browser’s downloads.');
+    observe('notes_requested');
+  });
+  $('#send-review').addEventListener('click',async()=>{
+    if(!exercise||selected<0)return;
+    const url=actionURL();
+    if(!url){
+      $('#case-status').textContent=t('本地文件不能生成分享链接，请打开网站版练习。','Open the web version to share. Local files cannot be shared by link.');
+      return;
+    }
+    try{
+      await navigator.clipboard.writeText(url);
+      $('#case-status').textContent=t('已复制练习链接，对方可独立作答。','Exercise link copied. Anyone with it can try independently.');
+      observe('exercise_link_copied');
+    }catch{
+      const manual=$('#manual'),input=manual.querySelector('input');
+      manual.querySelector('span').textContent=t('请选择下方链接并手动复制。','Select and copy this link manually.');
+      input.value=url;manual.showModal();input.focus();input.select();
+      observe('manual_share_shown');
+    }
+  });
+  function invalidate(){
+    preview.value='';
+    $('#brief-output').hidden=true;
+    $('#brief-error').textContent='';
+    $('#brief-update').textContent='';
+    draft.removeAttribute('aria-invalid');
+  }
+  $('#open-brief').addEventListener('click',()=>{
+    if(!exercise||selected<0)return;
+    sheet.showModal();goal.focus({preventScroll:true});observe('brief_opened');
+  });
+  $('#close-brief').addEventListener('click',()=>sheet.close());
+  sheet.addEventListener('close',()=>{
+    invalidate();
+    $('#brief-form').reset();
+    goal.selectedIndex=0;
+    sheet.scrollTop=0;
+  });
+  window.addEventListener('pagehide',()=>{
+    if(sheet.open)sheet.close();
+    invalidate();
+    $('#brief-form').reset();
+  });
+  draft.addEventListener('input',invalidate);
+  goal.addEventListener('change',invalidate);
+  $('#brief-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    const question=draft.value.trim();
+    if(!exercise||question.length<6||question.length>180){
+      draft.setAttribute('aria-invalid','true');
+      $('#brief-error').textContent=t('请用 6 至 180 个字符写下目标岗位和具体问题。','Enter a target role and one question in 6–180 characters.');
+      draft.focus();return;
+    }
+    preview.value=[
+      t('Andy 你好，我想了解求职陪跑。','Hi Andy, I would like to ask about career coaching.'),
+      topic[en?1:0],t('练习背景','Practice context')+' — '+exercise[0],
+      goal.selectedOptions[0].textContent.trim(),question
+    ].join('\n');
+    $('#brief-output').hidden=false;
+    preview.focus();preview.scrollIntoView({block:'center'});
+    observe('brief_prepared',true);
+  });
+  async function handoff(contact){
+    const value=contact?'AIPMAndy':preview.value;
+    if(!value)return;
+    const status=$('#brief-update');
+    try{
+      await navigator.clipboard.writeText(value);
+      status.textContent=contact?t('已复制微信号。','WeChat ID copied.'):t('提纲已复制，请自行发送。','Brief copied. Send it yourself when ready.');
+      observe(contact?'coaching_contact_copied':'brief_copied');
+    }catch{
+      if(contact){
+        const range=document.createRange();
+        range.selectNodeContents($('#brief-contact b'));
+        const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+      }else{preview.focus();preview.select();}
+      status.textContent=t('无法自动复制，请长按或手动复制选中内容。','Automatic copy is unavailable. Copy the selection manually.');
+    }
+    status.scrollIntoView({block:'nearest'});
+  }
+  $('#copy-brief').addEventListener('click',()=>handoff(false));
+  $('#brief-contact').addEventListener('click',()=>handoff(true));
+  $('.brief-reach a').addEventListener('click',()=>observe('coaching_info_requested'));
+  for(const name of ['click','input','change']){
+    $('.front').addEventListener(name,e=>{
+      if(e.target.closest('[data-pick],[data-background],input,select,[data-amount],#reset-rate,#build-plan')){
+        queueMicrotask(()=>renderTask());
+      }
+    });
+  }
+  document.addEventListener('guide-language',()=>{meta();queueMicrotask(()=>renderTask(true));});
+  anchor.addEventListener('click',()=>observe('exercise_opened',true));
+  if (channel==='shared' && location.hash==='#rehearsal'){
+    if(document.activeElement===document.body){
+      entry.focus({preventScroll:true});
+      entry.scrollIntoView({block:'start'});
+    }
+  }
+  meta();renderTask();observe('visit',true);
+  if(brokenLink)observe('invalid_share',true);
+
 })();
